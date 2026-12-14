@@ -20,15 +20,15 @@ I progressi sono salvati in `localStorage` (chiave `sortinglab.progress.v1`): ne
 
 ```
 sorting-lab/
-├── app.py                 # Flask: route e template (server stateless)
+├── app.py                 # Flask: route e template; entrypoint rilevato da Vercel
 ├── algorithms_data.py     # contenuti didattici: unica fonte di verità (template + JSON per il JS)
-├── api/index.py           # entry point serverless per Vercel
-├── vercel.json            # tutte le richieste -> api/index
+├── vercel.json            # esclude asset e test dal bundle della funzione Python
 ├── requirements.txt
+├── .python-version        # Python 3.12
 ├── c_sources/*.c          # i sei programmi C (mostrati nel Code Lab, scaricabili)
 ├── templates/             # base, index, simulator, training, code, theory, comparison, 404
-├── static/css/style.css
-├── static/js/
+├── public/static/css/style.css   # asset statici: su Vercel serviti dalla CDN su /static/...
+├── public/static/js/
 │   ├── engine.js          # algoritmi -> sequenza di eventi + istantanee (browser e Node)
 │   ├── simulator.js       # disegno e riproduzione delle istantanee
 │   ├── training-gen.js    # generatori delle sfide (puri, testabili in Node)
@@ -60,7 +60,9 @@ python tests/check_c.py       # compila i .c con -Werror e confronta l'output co
 
 ## Deploy su Vercel
 
-1. Pubblica la cartella su un repository Git (GitHub/GitLab) e importalo su Vercel, oppure usa `vercel` da CLI nella cartella.
-2. Nessuna configurazione aggiuntiva: `vercel.json` instrada ogni richiesta alla funzione Python `api/index.py`,
-   che importa l'app Flask; `requirements.txt` installa Flask.
-3. L'app non scrive su disco e non mantiene stato sul server: è compatibile con l'ambiente serverless.
+1. Importa il repository su Vercel (Add New → Project). Il framework viene rilevato come **Flask**
+   grazie a `app.py` (variabile `app`) e a Flask in `requirements.txt`: lascia vuoti Build/Output Command.
+2. Gli asset in `public/static/` sono serviti dalla CDN di Vercel agli stessi URL `/static/...`
+   usati in locale (Vercel sconsiglia di servirli con `static_folder` di Flask).
+3. Tutte le pagine sono gestite dalla funzione Flask; `templates/` e `c_sources/` vengono inclusi nel bundle.
+4. L'app non scrive su disco e non mantiene stato sul server: è compatibile con l'ambiente serverless.

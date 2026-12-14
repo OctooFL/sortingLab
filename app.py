@@ -3,6 +3,10 @@
 Il server e' stateless: rende i template Jinja2 e serve i sorgenti C.
 Tutta la logica interattiva (simulazioni, training, progressi) gira nel
 browser, quindi l'app e' compatibile con le funzioni serverless di Vercel.
+
+Deploy su Vercel: il preset Flask usa questo file come entrypoint (variabile
+`app`). CSS, JS e immagini stanno in public/static/: su Vercel li serve la CDN
+all'indirizzo /static/..., in locale li serve Flask allo stesso indirizzo.
 """
 from pathlib import Path
 
@@ -16,7 +20,8 @@ C_DIR = BASE_DIR / "c_sources"
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "templates"),
-    static_folder=str(BASE_DIR / "static"),
+    static_folder=str(BASE_DIR / "public" / "static"),
+    static_url_path="/static",
 )
 
 # I sorgenti C vengono letti una sola volta all'avvio (sola lettura,

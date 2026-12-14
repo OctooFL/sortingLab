@@ -1,8 +1,8 @@
 /* Test dei generatori del Training: node tests/test_training.js */
 const { execSync } = require("child_process");
 const path = require("path");
-const SortEngine = require("../static/js/engine.js");
-const create = require("../static/js/training-gen.js");
+const SortEngine = require("../public/static/js/engine.js");
+const create = require("../public/static/js/training-gen.js");
 const root = path.join(__dirname, "..");
 const ALGOS = JSON.parse(execSync('python -c "import json,algorithms_data as d;print(json.dumps(d.ALGORITHMS))"', { cwd: root }).toString());
 const G = create(SortEngine, ALGOS);

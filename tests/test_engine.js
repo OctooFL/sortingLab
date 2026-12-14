@@ -4,7 +4,7 @@
      esattamente l'array di ogni istantanea (gli eventi sono la verita');
    - i contatori sono identici con e senza registrazione delle istantanee;
    - proprieta' specifiche: max-heap valido dopo build, pivot definitivo, ecc. */
-const E = require("../static/js/engine.js");
+const E = require("../public/static/js/engine.js");
 let failures = 0, checks = 0;
 const fail = (m) => { failures++; console.error("FAIL:", m); };
 const rnd = (n, max) => Array.from({ length: n }, () => Math.floor(Math.random() * max) - 5);
