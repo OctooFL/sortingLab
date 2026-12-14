@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Confronto tra algoritmi{% endblock %}
+{% block content %}
+{% macro cx(v) %}<span class="cx {{ 'good' if v in ('O(n)', 'O(1)') else 'mid' if v in ('O(n log n)', 'O(log n)') else 'bad' }}">{{ v }}</span>{% endmacro %}
+<div class="page-head">
+  <span class="eyebrow">// confronto</span>
+  <h1>Confronto tra algoritmi</h1>
+  <p>Le proprietà teoriche a colpo d'occhio, un benchmark misurato nel tuo browser e una gara visiva sullo stesso array.</p>
+</div>
+
+<section>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Algoritmo</th><th>Best case</th><th>Average case</th><th>Worst case</th><th>Spazio ausiliario</th><th>Stabile</th><th>In-place</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in algorithms %}
+        <tr>
+          <td><b>{{ a.name }}</b></td>
+          <td>{{ cx(a.time.best) }}</td>
+          <td>{{ cx(a.time.average) }}</td>
+          <td>{{ cx(a.time.worst) }}</td>
+          <td>{{ cx(a.space) }}</td>
+          <td><span class="badge {{ 'ok' if a.stable else 'no' }}">{{ 'Sì' if a.stable else 'No' }}</span></td>
+          <td><span class="badge {{ 'ok' if a.in_place else 'no' }}">{{ 'Sì' if a.in_place else 'No' }}</span></td>
+          <td><a class="btn btn-sm btn-ghost" href="{{ url_for('simulator', algo_id=a.id) }}">Simula</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted mt-1" style="font-size:.84rem">Quick Sort: spazio O(log n) medio per lo stack di ricorsione (O(n) nel caso peggiore).
+    Heap Sort: O(1) ausiliario; la max_heapify ricorsiva del Code Lab aggiunge O(log n) di stack.</p>
+</section>
+
+<section class="card mt-3">
+  <div class="card-title"><h2>Benchmark delle prestazioni</h2><span class="muted" id="bench-status" style="font-size:.85rem"></span></div>
+  <div class="chart-controls">
+    <label class="field">Tipo di input
+      <select class="input" id="b-input">
+        <option value="random">Casuale</option>
+        <option value="sorted">Già ordinato</option>
+        <option value="reversed">Ordine inverso</option>
+        <option value="nearly">Quasi ordinato</option>
+        <option value="dupes">Molti duplicati</option>
+      </select>
+    </label>
+    <label class="field">Metrica
+      <select class="input" id="b-metric">
+        <option value="cmp">Confronti</option>
+        <option value="wr">Scritture in memoria</option>
+        <option value="ops">Confronti + scritture</option>
+        <option value="time">Tempo misurato (ms)</option>
+      </select>
+    </label>
+    <label class="field">Scala asse Y
+      <select class="input" id="b-scale">
+        <option value="linear">Lineare</option>
+        <option value="log">Logaritmica</option>
+      </select>
+    </label>
+    <button class="btn btn-primary" id="b-run">Esegui benchmark</button>
+  </div>
+  <div class="chart-wrap" id="chart-wrap">
+    <canvas id="chart" aria-label="Grafico delle prestazioni"></canvas>
+    <div class="chart-tip" id="chart-tip"></div>
+  </div>
+  <div class="chart-legend" id="chart-legend"></div>
+  <p class="muted mt-1" style="font-size:.84rem;margin-bottom:0">Dimensioni: 10, 50, 100, 250, 500, 1000, 2000 elementi. Confronti e scritture sono conteggiati
+    eseguendo le stesse implementazioni del simulatore (media su 3 array per gli input casuali). Il tempo dipende dal tuo dispositivo.
+    Uno scambio conta come 2 scritture.</p>
+</section>
+
+<section class="card mt-3">
+  <div class="card-title">
+    <h2>Gara: sei algoritmi sullo stesso array</h2>
+    <div class="row">
+      <select class="input" id="r-input" aria-label="Tipo di input della gara">
+        <option value="random">Casuale</option>
+        <option value="nearly">Quasi ordinato</option>
+        <option value="reversed">Ordine inverso</option>
+      </select>
+      <select class="input" id="r-speed" aria-label="Velocità della gara">
+        <option value="0.25">Velocità ¼×</option>
+        <option value="1">Velocità 1×</option>
+        <option value="3" selected>Velocità 3×</option>
+        <option value="10">Velocità 10×</option>
+        <option value="30">Velocità 30×</option>
+      </select>
+      <button class="btn" id="r-new">Nuovo array</button>
+      <button class="btn btn-primary" id="r-play">Avvia gara</button>
+    </div>
+  </div>
+  <p class="muted" style="font-size:.86rem">A ogni tick ciascun algoritmo esegue <b>una</b> operazione elementare (confronto o scrittura): vince chi ordina con meno operazioni.</p>
+  <div class="race-grid" id="race"></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Simulatore · {{ algo.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="eyebrow">// simulatore interattivo</span>
+  <div class="row" style="justify-content: space-between; align-items: flex-end;">
+    <div>
+      <h1>{{ algo.name }}</h1>
+      <p>{{ algo.description }}</p>
+    </div>
+    <div class="row">
+      <span class="badge">Tempo medio <span class="cx">{{ algo.time.average }}</span></span>
+      <span class="badge">Spazio <span class="cx">{{ algo.space }}</span></span>
+      <span class="badge {{ 'ok' if algo.stable else 'no' }}">{{ 'Stabile' if algo.stable else 'Non stabile' }}</span>
+    </div>
+  </div>
+  <nav class="algo-switch mt-2" aria-label="Scegli algoritmo">
+    {% for a in algorithms %}
+      <a class="tab {{ 'active' if a.id == algo.id else '' }}" href="{{ url_for('simulator', algo_id=a.id) }}">{{ a.name }}</a>
+    {% endfor %}
+  </nav>
+</div>
+
+<div class="sim-layout" id="sim" data-algo="{{ algo.id }}">
+  <section class="card sim-stage" aria-label="Visualizzazione">
+    <div class="sim-status">
+      <span class="phase" id="sim-phase">—</span>
+      <span id="sim-extra"></span>
+    </div>
+
+    <div class="bars" id="bars" role="img" aria-label="Array rappresentato come barre"></div>
+    <div class="ptr-row" id="ptrs" aria-hidden="true"></div>
+
+    <div class="aux-wrap hidden" id="aux-wrap">
+      <div class="aux-label"><span>Buffer ausiliario T[ ]</span><span>usato da merge()</span></div>
+      <div class="aux-row" id="aux"></div>
+    </div>
+
+    <div class="tree-panel hidden" id="tree-panel">
+      <div class="panel-label"><span id="tree-title"></span><span id="tree-hint"></span></div>
+      <div class="heap-info" id="heap-info"></div>
+      <div id="tree"></div>
+    </div>
+
+    <div class="sim-controls">
+      <button class="btn btn-primary" id="btn-play"><span id="play-label">Avvia</span></button>
+      <button class="btn" id="btn-prev" title="Passo precedente (←)">◀ Passo prec.</button>
+      <button class="btn" id="btn-next" title="Passo successivo (→)">Passo succ. ▶</button>
+      <span class="sep"></span>
+      <button class="btn btn-ghost" id="btn-restart" title="Riavvia (R)">↺ Riavvia</button>
+      <button class="btn btn-ghost" id="btn-new" title="Genera nuovo array (N)">⚄ Nuovo array</button>
+    </div>
+
+    <div class="speed-bar" role="group" aria-label="Velocità di esecuzione">
+      <span class="speed-title">Velocità</span>
+      <button class="btn btn-sm" id="speed-down" title="Più lento (-)" aria-label="Più lento">−</button>
+      <div class="speed-seg" id="speed-seg"></div>
+      <button class="btn btn-sm" id="speed-up" title="Più veloce (+)" aria-label="Più veloce">+</button>
+      <span class="muted mono speed-val" id="speed-val"></span>
+    </div>
+
+    <div class="timeline">
+      <span id="step-label">0 / 0</span>
+      <input type="range" id="timeline" min="0" max="0" value="0" aria-label="Posizione nella sequenza di passaggi">
+    </div>
+
+    <div class="sim-settings">
+      <label class="field">Dimensione array: <b id="size-val">12</b>
+        <input type="range" id="size" min="4" max="32" value="12">
+      </label>
+      <label class="field">Tipo di input
+        <select class="input" id="preset">
+          <option value="random">Casuale</option>
+          <option value="nearly">Quasi ordinato</option>
+          <option value="reversed">Ordine inverso</option>
+          <option value="sorted">Già ordinato</option>
+          <option value="dupes">Molti duplicati</option>
+        </select>
+      </label>
+      <div class="field wide">
+        <label for="manual">Valori manuali (interi da 1 a 999, separati da virgola o spazio; da 2 a 32 valori)</label>
+        <div class="input-row">
+          <input class="input mono" id="manual" placeholder="es. 29, 10, 14, 37, 13, 5">
+          <button class="btn" id="btn-apply">Applica</button>
+        </div>
+        <span class="form-error" id="manual-err" role="alert"></span>
+      </div>
+      <p class="kbd-hint"><kbd>Spazio</kbd> avvia/pausa · <kbd>←</kbd> <kbd>→</kbd> passi · <kbd>R</kbd> riavvia · <kbd>N</kbd> nuovo array · <kbd>+</kbd> <kbd>−</kbd> velocità</p>
+    </div>
+  </section>
+
+  <aside class="side-stack sim-side">
+    <section class="card" aria-live="polite">
+      <div class="step-type" id="step-type">Inizio</div>
+      <div class="step-msg" id="step-msg"></div>
+      <div class="counters">
+        <div class="counter"><b id="c-cmp">0</b><span>confronti</span></div>
+        <div class="counter"><b id="c-swp">0</b><span>scambi</span></div>
+        <div class="counter"><b id="c-wr">0</b><span>scritture</span></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-title"><h3>Pseudocodice</h3><a class="btn btn-sm btn-ghost" href="{{ url_for('code', algo_id=algo.id) }}">Codice C →</a></div>
+      <div class="pseudo" id="pseudo">
+        {% for line in algo.pseudocode %}<div data-line="{{ loop.index0 }}"><span class="ln">{{ loop.index }}</span>{{ line }}</div>{% endfor %}
+      </div>
+    </section>
+    <section class="card">
+      <h3>Legenda</h3>
+      <div class="legend" id="legend"></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/simulator.js') }}"></script>
+{% endblock %}

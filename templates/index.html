@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">// interactive sorting algorithms</span>
+    <h1>Impara gli algoritmi di ordinamento <span class="accent">guardandoli lavorare</span>.</h1>
+    <p class="lead">Sorting Lab esegue davvero sei algoritmi classici e ti mostra ogni confronto, scambio e scrittura in memoria.
+      Simula passo per passo, allenati con sfide a punti, ripassa la teoria e studia il codice C pronto per l'esame.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('training') }}?start=1">Inizia una sessione di allenamento</a>
+      <a class="btn btn-lg" href="{{ url_for('simulator_default') }}">Apri il simulatore</a>
+    </div>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="term"><i></i><i></i><i></i></div>
+    <span class="label" id="hero-label">bubble_sort()</span>
+    <div class="hero-bars" id="hero-bars"></div>
+  </div>
+</section>
+
+<section id="progress">
+  <div class="section-title"><h2>I tuoi progressi</h2><span>Salvati in questo browser · nessun account richiesto</span></div>
+  <div class="grid grid-3">
+    <div class="card level-card">
+      <div class="level-ring">
+        <svg width="92" height="92" viewBox="0 0 92 92">
+          <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+          <circle cx="46" cy="46" r="40" fill="none" stroke="#252b40" stroke-width="8"/>
+          <circle id="lvl-arc" cx="46" cy="46" r="40" fill="none" stroke="url(#lg)" stroke-width="8" stroke-linecap="round"
+                  stroke-dasharray="251.3" stroke-dashoffset="251.3" style="transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)"/>
+        </svg>
+        <div class="n"><div><b id="lvl-n">1</b><small>livello</small></div></div>
+      </div>
+      <div>
+        <h3 id="lvl-title" class="mt-0">Novizio</h3>
+        <div class="muted" id="lvl-xp">0 XP</div>
+        <div class="muted" id="lvl-next" style="font-size:.85rem"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="grid grid-2 stats" style="gap:14px">
+        <div class="stat"><span class="v" id="st-answered">0</span><span class="l">Sfide completate</span></div>
+        <div class="stat"><span class="v" id="st-acc">—</span><span class="l">Risposte corrette</span></div>
+        <div class="stat"><span class="v" id="st-streak">0</span><span class="l">Miglior streak</span></div>
+        <div class="stat"><span class="v" id="st-studied">0<small>/6</small></span><span class="l">Algoritmi studiati</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Migliori risultati</h3>
+      <div class="facts">
+        <div class="fact"><span>Miglior sessione</span><b id="best-session">—</b></div>
+        <div class="fact"><span>Sessioni completate</span><b id="sessions">0</b></div>
+        <div class="fact"><span>Streak attuale</span><b id="cur-streak">0</b></div>
+        <div class="fact"><span>Ultime risposte</span><span class="q-progress" id="history"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mt-2">
+    <div class="card">
+      <div class="card-title"><h3>Precisione per tipo di sfida</h3><a class="btn btn-sm btn-ghost" href="{{ url_for('training') }}">Allenati →</a></div>
+      <div id="type-stats"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><h3>Algoritmi studiati</h3><span class="muted" style="font-size:.8rem">simulazione · teoria · codice</span></div>
+      <div id="algo-progress"></div>
+      <div class="row mt-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-ghost" id="reset-progress">Azzera progressi</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title"><h2>Gli algoritmi</h2><span>Sei algoritmi, dal più semplice al più efficiente</span></div>
+  <div class="grid grid-3">
+    {% for a in algorithms %}
+    <article class="card algo-card">
+      <div class="head">
+        <div>
+          <span class="num">0{{ loop.index }}</span>
+          <h3 class="mt-0">{{ a.name }}</h3>
+        </div>
+        <span class="badge d{{ a.difficulty }}">
+          <span class="dots">{% for i in range(3) %}<i class="{{ 'on' if i < a.difficulty else '' }}"></i>{% endfor %}</span>
+          {{ a.difficulty_label }}
+        </span>
+      </div>
+      <p>{{ a.description }}</p>
+      <div class="meta">
+        <div>Tempo (medio)<span class="cx">{{ a.time.average }}</span></div>
+        <div>Tempo (peggiore)<span class="cx">{{ a.time.worst }}</span></div>
+        <div>Spazio ausiliario<span class="cx">{{ a.space }}</span></div>
+        <div>Stabile / in-place<span class="cx">{{ 'sì' if a.stable else 'no' }} / {{ 'sì' if a.in_place else 'no' }}</span></div>
+      </div>
+      <div class="study" data-algo="{{ a.id }}"></div>
+      <div class="actions">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('simulator', algo_id=a.id) }}">Simula</a>
+        <a class="btn btn-sm" href="{{ url_for('theory', algo_id=a.id) }}">Teoria</a>
+        <a class="btn btn-sm" href="{{ url_for('code', algo_id=a.id) }}">Codice C</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Teoria e ripasso{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="eyebrow">// teoria e ripasso</span>
+  <h1>Teoria e ripasso</h1>
+  <p>Funzionamento passo per passo, pseudocodice, analisi dei casi e proprietà di ciascun algoritmo.
+    Notazione: array A di n elementi indicizzato da 0, come nel codice C.</p>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Algoritmi">
+  {% for a in algorithms %}
+    <a class="tab {{ 'active' if a.id == active.id else '' }}" role="tab" data-tab="{{ a.id }}"
+       aria-selected="{{ 'true' if a.id == active.id else 'false' }}" href="{{ url_for('theory', algo_id=a.id) }}">{{ a.name }}</a>
+  {% endfor %}
+</nav>
+
+{% for a in algorithms %}
+<div class="theory-layout tab-panel {{ '' if a.id == active.id else 'hidden' }}" data-panel="{{ a.id }}" role="tabpanel">
+  <div class="side-stack">
+    <section class="card">
+      <h2>{{ a.name }}</h2>
+      <p class="muted">{{ a.description }}</p>
+      <h3 class="mt-2">Funzionamento passo per passo</h3>
+      <ol class="steps">
+        {% for s in a.steps %}<li>{{ s }}</li>{% endfor %}
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><h3>Pseudocodice</h3><a class="btn btn-sm btn-ghost" href="{{ url_for('simulator', algo_id=a.id) }}">Vedilo eseguito →</a></div>
+      <div class="pseudo">
+        {% for line in a.pseudocode %}<div><span class="ln">{{ loop.index }}</span>{{ line }}</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Analisi della complessità temporale</h3>
+      <div class="case-list">
+        <div class="case-item"><span class="lbl">Migliore</span><span class="cx">{{ a.time.best }}</span><p>{{ a.cases.best }}</p></div>
+        <div class="case-item"><span class="lbl">Medio</span><span class="cx">{{ a.time.average }}</span><p>{{ a.cases.average }}</p></div>
+        <div class="case-item"><span class="lbl">Peggiore</span><span class="cx">{{ a.time.worst }}</span><p>{{ a.cases.worst }}</p></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Caratteristiche principali</h3>
+      <ul class="clean">{% for f in a.features %}<li>{{ f }}</li>{% endfor %}</ul>
+      <h3 class="mt-2">Differenze rispetto agli altri algoritmi</h3>
+      <p class="muted" style="margin:0">{{ a.differences }}</p>
+    </section>
+  </div>
+
+  <aside class="side-stack">
+    <div class="card">
+      <h3>Scheda rapida</h3>
+      <div class="facts">
+        <div class="fact"><span>Caso migliore</span><span class="cx">{{ a.time.best }}</span></div>
+        <div class="fact"><span>Caso medio</span><span class="cx">{{ a.time.average }}</span></div>
+        <div class="fact"><span>Caso peggiore</span><span class="cx">{{ a.time.worst }}</span></div>
+        <div class="fact"><span>Spazio ausiliario</span><span class="cx">{{ a.space }}</span></div>
+        <div class="fact"><span>Stabilità</span><span class="badge {{ 'ok' if a.stable else 'no' }}">{{ 'Stable' if a.stable else 'Unstable' }}</span></div>
+        <div class="fact"><span>In-place</span><span class="badge {{ 'ok' if a.in_place else 'no' }}">{{ 'Sì' if a.in_place else 'No' }}</span></div>
+        <div class="fact"><span>Difficoltà</span><span class="badge d{{ a.difficulty }}">{{ a.difficulty_label }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Stabilità</h3>
+      <p class="muted" style="margin:0;font-size:.9rem">{{ a.stability_note }}</p>
+    </div>
+    <div class="card">
+      <h3>Continua a studiare</h3>
+      <div class="row">
+        <a class="btn btn-sm btn-primary" href="{{ url_for('simulator', algo_id=a.id) }}">Simulatore</a>
+        <a class="btn btn-sm" href="{{ url_for('code', algo_id=a.id) }}">Codice C</a>
+        <a class="btn btn-sm" href="{{ url_for('training') }}?mode=complexity">Quiz complessità</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endfor %}
+
+<section class="card mt-3">
+  <h2>Come scegliere</h2>
+  <div class="grid grid-3 mt-1">
+    <div><h3>Pochi dati o quasi ordinati</h3><p class="muted">Insertion Sort: costo Θ(n + inversioni), stabile, zero memoria extra. È il caso base dei sort ibridi.</p></div>
+    <div><h3>Garanzie sul caso peggiore</h3><p class="muted">Merge Sort se serve stabilità e la memoria O(n) è accettabile; Heap Sort se la memoria deve essere O(1).</p></div>
+    <div><h3>Velocità in media</h3><p class="muted">Quick Sort con una buona scelta del pivot: in pratica spesso il più veloce grazie alla località di cache.</p></div>
+  </div>
+  <p class="muted mt-1" style="margin-bottom:0">Tutti e sei sono ordinamenti per confronti: nessuno può fare meglio di Ω(n log n) confronti nel caso peggiore.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/codelab.js') }}"></script>
+{% endblock %}

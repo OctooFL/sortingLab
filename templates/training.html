@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Training Mode{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="eyebrow">// training mode</span>
+  <h1>Allenati come in un gioco</h1>
+  <p>Ogni domanda è generata eseguendo davvero gli algoritmi su array casuali: non esistono due sessioni uguali.
+    Le risposte corrette danno XP, le serie consecutive danno un bonus.</p>
+</div>
+
+<div class="train-layout">
+  <section>
+    <div id="menu">
+      <button class="card mode-card" style="width:100%;margin-bottom:14px;border-color:var(--violet)" data-mode="mixed">
+        <span class="n">SESSIONE MISTA · 10 DOMANDE</span>
+        <h2 class="mt-0">Nuova sessione di allenamento</h2>
+        <p>Due domande per ciascuna delle cinque sfide, in ordine casuale. Consigliata per ripassare tutto.</p>
+      </button>
+      <div class="mode-grid">
+        <button class="card mode-card" data-mode="next">
+          <span class="n">SFIDA 1</span><h3 class="mt-0">Indovina il prossimo passaggio</h3>
+          <p>Dato lo stato di un algoritmo, scegli l'operazione che eseguirà subito dopo.</p>
+          <span class="xp">15 XP</span>
+        </button>
+        <button class="card mode-card" data-mode="complete">
+          <span class="n">SFIDA 2</span><h3 class="mt-0">Completa l'ordinamento</h3>
+          <p>Esegui tu la passata successiva scambiando le barre.</p>
+          <span class="xp">20 XP</span>
+        </button>
+        <button class="card mode-card" data-mode="recognize">
+          <span class="n">SFIDA 3</span><h3 class="mt-0">Riconosci l'algoritmo</h3>
+          <p>Leggi una sequenza di operazioni e individua chi la sta eseguendo.</p>
+          <span class="xp">10 XP</span>
+        </button>
+        <button class="card mode-card" data-mode="complexity">
+          <span class="n">SFIDA 4</span><h3 class="mt-0">Complessità</h3>
+          <p>Tempo, spazio, stabilità e proprietà teoriche.</p>
+          <span class="xp">10 XP</span>
+        </button>
+        <button class="card mode-card" data-mode="order">
+          <span class="n">SFIDA 5</span><h3 class="mt-0">Metti in ordine i passaggi</h3>
+          <p>Ricostruisci la sequenza corretta di quattro operazioni.</p>
+          <span class="xp">20 XP</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="play" class="card hidden" aria-live="polite">
+      <div class="q-head">
+        <span class="badge" id="q-badge"></span>
+        <div class="q-progress" id="q-dots"></div>
+      </div>
+      <div id="q-body"></div>
+      <div id="q-feedback"></div>
+      <div class="q-actions" id="q-actions"></div>
+    </div>
+  </section>
+
+  <aside class="side-stack">
+    <div class="card">
+      <h3>Sessione</h3>
+      <div class="facts">
+        <div class="fact"><span>Domanda</span><b id="s-q">—</b></div>
+        <div class="fact"><span>Punti sessione</span><b id="s-score">0</b></div>
+        <div class="fact"><span>Corrette</span><b id="s-correct">0</b></div>
+        <div class="fact"><span>Streak</span><b class="streak-flame" id="s-streak">0</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><h3 class="mt-0" id="s-level">Livello 1</h3><span class="muted" id="s-xp"></span></div>
+      <div class="progress"><span id="s-bar"></span></div>
+      <p class="muted mt-1" style="font-size:.82rem;margin-bottom:0">Risposta corretta = XP della sfida + 2 XP per ogni risposta consecutiva (bonus massimo +10). Un errore azzera la streak.</p>
+    </div>
+    <div class="card">
+      <h3>Come si gioca</h3>
+      <ul class="clean" style="font-size:.86rem">
+        <li>Rispondi con il mouse o con i tasti <kbd>1</kbd>–<kbd>4</kbd>.</li>
+        <li>Dopo ogni risposta leggi la spiegazione: è lì che si impara.</li>
+        <li><kbd>Invio</kbd> passa alla domanda successiva.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/training-gen.js') }}"></script>
+<script src="{{ url_for('static', filename='js/training.js') }}"></script>
+{% endblock %}

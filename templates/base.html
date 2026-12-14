@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sorting Lab{% endblock %} · Sorting Lab</title>
+  <meta name="description" content="Sorting Lab: simula, studia e allena i principali algoritmi di ordinamento.">
+  <meta name="theme-color" content="#0a0c13">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="logo" href="{{ url_for('index') }}" aria-label="Sorting Lab, dashboard">
+        <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Sorting<span class="accent">Lab</span></span>
+      </a>
+      <button class="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Apri il menu">☰</button>
+      <nav class="nav" id="main-nav">
+        {% for endpoint, label in nav %}
+          <a href="{{ url_for(endpoint) if endpoint != 'simulator' else url_for('simulator_default') }}"
+             class="{{ 'active' if page == endpoint else '' }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <a class="nav-level" id="nav-level" href="{{ url_for('index') }}#progress"></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Sorting Lab — piattaforma didattica sugli algoritmi di ordinamento.</span>
+      <span>I progressi sono salvati solo in questo browser.</span>
+    </div>
+  </footer>
+
+  <script id="algo-data" type="application/json">{{ algorithms | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/progress.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

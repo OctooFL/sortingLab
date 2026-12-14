@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Algorithm Code Lab{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="eyebrow">// algorithm code lab</span>
+  <h1>Codice C dei sei algoritmi</h1>
+  <p>Programmi completi e compilabili (C99), con le stesse scelte implementative del simulatore: pivot centrale con partizione di Lomuto,
+    merge con buffer unico, max_heapify ricorsiva ed extract_node. Ogni file contiene un <code>main</code> che ordina un esempio o i numeri passati da riga di comando.</p>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Algoritmi">
+  {% for a in algorithms %}
+    <a class="tab {{ 'active' if a.id == active.id else '' }}" role="tab" data-tab="{{ a.id }}"
+       aria-selected="{{ 'true' if a.id == active.id else 'false' }}" href="{{ url_for('code', algo_id=a.id) }}">{{ a.name }}</a>
+  {% endfor %}
+</nav>
+
+{% for a in algorithms %}
+<div class="code-layout tab-panel {{ '' if a.id == active.id else 'hidden' }}" data-panel="{{ a.id }}" role="tabpanel">
+  <section class="code-box">
+    <div class="code-toolbar">
+      <span class="fname">{{ a.file }}</span>
+      <div class="row">
+        <button class="btn btn-sm" data-copy="{{ a.id }}">Copia codice</button>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('download_c', algo_id=a.id) }}" download="{{ a.file }}">Scarica .c</a>
+      </div>
+    </div>
+    <pre class="code" data-src="{{ a.id }}"><code>{{ sources[a.id] }}</code></pre>
+  </section>
+
+  <aside class="side-stack">
+    <div class="card">
+      <h3>Complessità</h3>
+      <div class="facts">
+        <div class="fact"><span>Caso migliore</span><span class="cx">{{ a.time.best }}</span></div>
+        <div class="fact"><span>Caso medio</span><span class="cx">{{ a.time.average }}</span></div>
+        <div class="fact"><span>Caso peggiore</span><span class="cx">{{ a.time.worst }}</span></div>
+        <div class="fact"><span>Spazio ausiliario</span><span class="cx">{{ a.space }}</span></div>
+        <div class="fact"><span>Stabile · In-place</span><span>{{ 'sì' if a.stable else 'no' }} · {{ 'sì' if a.in_place else 'no' }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Istruzioni chiave</h3>
+      <p class="muted" style="font-size:.82rem">Clicca una nota per evidenziare la riga nel codice.</p>
+      <div class="note-list">
+        {% for snippet, text in a.code_notes %}
+          <div class="note" data-find="{{ snippet }}" tabindex="0" role="button"><code>{{ snippet }}</code><p>{{ text }}</p></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Compila ed esegui</h3>
+      <div class="compile">gcc -std=c99 -Wall -Wextra -o {{ a.file[:-2] }} {{ a.file }}</div>
+      <div class="compile mt-1">./{{ a.file[:-2] }} 29 10 14 37 13</div>
+      <div class="row mt-2">
+        <a class="btn btn-sm btn-primary" href="{{ url_for('simulator', algo_id=a.id) }}">Guarda la simulazione</a>
+        <a class="btn btn-sm" href="{{ url_for('theory', algo_id=a.id) }}">Teoria</a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/codelab.js') }}"></script>
+{% endblock %}
