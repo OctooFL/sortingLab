@@ -5,55 +5,105 @@
   const G = window.TrainingGen;
   const T = Progress.TYPES;
 
-  let session = null; // { types[], i, score, correct, results[] }
-  let current = null; // domanda corrente
+  let session = null; // { mode, algo, total (0 = senza limite), bag[], i, score, correct, results[] }
+  let current = null;  // domanda corrente
   let answered = false;
 
+  /* ---------------- Scelte del menu (ricordate in localStorage) ------------- */
+  const PREFS_KEY = "sortinglab.training.prefs";
+  const CAT_NAME = { mixed: "Tutte le sfide", ...Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.name])) };
+  let prefs = { mode: "complete", algo: "", len: 10 };
+  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch (e) { /* preferenze non valide */ }
+
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* storage non disponibile */ }
+  }
+
+  function renderMenu() {
+    const st = Progress.get();
+    document.querySelectorAll("#cat-grid [data-mode]").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.mode === prefs.mode)));
+    document.querySelectorAll(".cat-stat").forEach((el) => {
+      const k = el.dataset.stat;
+      const d = k === "mixed"
+        ? { answered: st.answered, correct: st.correct }
+        : st.types[k];
+      el.textContent = d.answered ? `${d.correct}/${d.answered} corrette` : "mai provata";
+    });
+    // "Riconosci l'algoritmo" non ha senso con un algoritmo fissato
+    const noAlgo = prefs.mode === "recognize";
+    document.querySelectorAll("#opt-algo [data-algo]").forEach((b) => {
+      b.disabled = noAlgo && b.dataset.algo !== "";
+      b.setAttribute("aria-checked", String(noAlgo ? b.dataset.algo === "" : b.dataset.algo === prefs.algo));
+    });
+    $("algo-note").textContent = noAlgo ? "In questa sfida l'algoritmo è proprio ciò che devi indovinare." :
+      prefs.mode === "mixed" && prefs.algo ? "Il filtro vale per tutte le sfide tranne \"Riconosci l'algoritmo\"." : "";
+    document.querySelectorAll("#opt-len [data-len]").forEach((b) => b.setAttribute("aria-checked", String(Number(b.dataset.len) === prefs.len)));
+    const algoName = !noAlgo && prefs.algo ? App.algo(prefs.algo).name : "tutti gli algoritmi";
+    $("start-summary").textContent = `${CAT_NAME[prefs.mode]} · ${algoName} · ${prefs.len ? prefs.len + " domande" : "senza limite"}`;
+  }
+
+  document.querySelectorAll("#cat-grid [data-mode]").forEach((c) => c.addEventListener("click", () => { prefs.mode = c.dataset.mode; savePrefs(); renderMenu(); }));
+  document.querySelectorAll("#opt-algo [data-algo]").forEach((b) => b.addEventListener("click", () => { prefs.algo = b.dataset.algo; savePrefs(); renderMenu(); }));
+  document.querySelectorAll("#opt-len [data-len]").forEach((b) => b.addEventListener("click", () => { prefs.len = Number(b.dataset.len); savePrefs(); renderMenu(); }));
+  $("start-btn").addEventListener("click", () => startSession(prefs.mode, prefs.algo, prefs.len));
+  $("quit-btn").addEventListener("click", () => { if (session && session.results.length) endSession(); else showMenu(); });
+
   /* ---------------- Sessioni ------------------------------------------------ */
-  function startSession(mode) {
-    const types = mode === "mixed"
-      ? G.shuffle([...G.TYPES, ...G.TYPES])
-      : Array(5).fill(mode);
-    session = { mode, types, i: 0, score: 0, correct: 0, results: [] };
+  function startSession(mode, algo = "", total = 10) {
+    session = { mode, algo: mode === "recognize" ? "" : algo, total, bag: [], i: 0, score: 0, correct: 0, results: [] };
     $("menu").classList.add("hidden");
     $("play").classList.remove("hidden");
+    $("quit-btn").classList.remove("hidden");
     nextQuestion();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  /* Tipo della prossima domanda: nella sessione mista si pesca da un
+     "sacchetto" con le cinque sfide, rimescolato quando si svuota. */
+  function nextType() {
+    if (session.mode !== "mixed") return session.mode;
+    if (!session.bag.length) session.bag = G.shuffle(G.TYPES);
+    return session.bag.pop();
+  }
+
   function nextQuestion() {
-    if (session.i >= session.types.length) return endSession();
-    current = G.generate(session.types[session.i]);
+    if (session.total && session.i >= session.total) return endSession();
+    current = G.generate(nextType(), session.algo);
     answered = false;
     renderQuestion();
     renderSide();
   }
 
   function endSession() {
-    const { score, correct, types } = session;
-    const isBest = Progress.recordSession(score, correct, types.length);
-    const pct = Math.round((correct / types.length) * 100);
+    const { score, correct } = session;
+    const total = session.results.length;
+    $("quit-btn").classList.add("hidden");
+    const isBest = total ? Progress.recordSession(score, correct, total) : false;
+    const pct = total ? Math.round((correct / total) * 100) : 0;
     const msg = pct === 100 ? "Perfetto! Nessun errore." : pct >= 70 ? "Ottimo lavoro, continua così." : pct >= 40 ? "Buon inizio: rivedi le spiegazioni e riprova." : "Ripassa la teoria e usa il simulatore, poi riprova.";
     $("q-badge").textContent = "Sessione completata";
     $("q-body").innerHTML = `<div class="session-summary">
-        <span class="eyebrow">// risultato</span>
-        <div class="big">${correct}/${types.length}</div>
+        <span class="eyebrow">// risultato · ${App.esc(CAT_NAME[session.mode])}${session.algo ? " · " + App.algo(session.algo).name : ""}</span>
+        <div class="big">${correct}/${total}</div>
         <p class="muted">${msg}</p>
-        <p><span class="xp-pop">+${score} punti XP</span>${isBest ? ` · <b style="color:var(--green)">nuovo record personale!</b>` : ""}</p>
+        <p><span class="xp-pop">+${score} punti XP</span>${isBest && score > 0 ? ` · <b style="color:var(--green)">nuovo record personale!</b>` : ""}</p>
       </div>`;
     $("q-feedback").innerHTML = "";
-    $("q-actions").innerHTML = `<button class="btn btn-primary" id="again">Nuova sessione</button>
-      <button class="btn" id="to-menu">Scegli un'altra sfida</button><a class="btn btn-ghost" href="/">Vai alla dashboard</a>`;
-    $("again").onclick = () => startSession(session.mode);
+    $("q-actions").innerHTML = `<button class="btn btn-primary" id="again">Ripeti questa sessione</button>
+      <button class="btn" id="to-menu">Cambia categoria</button><a class="btn btn-ghost" href="/">Vai alla dashboard</a>`;
+    $("again").onclick = () => startSession(session.mode, session.algo, session.total);
     $("to-menu").onclick = showMenu;
+    current = null;
     renderDots();
     renderSide();
   }
 
   function showMenu() {
     session = null;
+    current = null;
     $("play").classList.add("hidden");
     $("menu").classList.remove("hidden");
+    renderMenu();
     renderSide();
   }
 
@@ -91,7 +141,8 @@
 
   function renderQuestion() {
     const q = current;
-    $("q-badge").textContent = `${T[q.type].name}` + (q.algo && q.type !== "recognize" ? ` · ${App.algo(q.algo).name}` : "");
+    $("q-badge").textContent = `${T[q.type].name}` + (q.algo && q.type !== "recognize" ? ` · ${App.algo(q.algo).name}` : "") +
+      (session.total ? ` · ${session.i + 1}/${session.total}` : ` · domanda ${session.i + 1}`);
     $("q-feedback").innerHTML = "";
     $("q-actions").innerHTML = "";
     renderDots();
@@ -105,8 +156,10 @@
       q.work = q.start.slice();
       q.sel = -1;
       q.swaps = 0;
-      $("q-body").innerHTML = head + `<div id="swap-area"></div><p class="muted" id="swap-info" style="font-size:.85rem"></p>`;
-      $("q-actions").innerHTML = `<button class="btn btn-primary" id="verify">Verifica</button><button class="btn btn-ghost" id="undo-all">Annulla modifiche</button>`;
+      $("q-body").innerHTML = head + `<div id="swap-area"></div><p class="muted" id="swap-info" style="font-size:.85rem"></p><div id="hint-area"></div>`;
+      $("q-actions").innerHTML = `<button class="btn btn-primary" id="verify">Verifica</button><button class="btn btn-ghost" id="undo-all">Annulla modifiche</button>` +
+        (q.hint ? `<button class="btn btn-ghost" id="hint-btn">💡 Suggerimento</button>` : "");
+      if (q.hint) $("hint-btn").onclick = () => { $("hint-area").innerHTML = `<div class="hint-box">${q.hint}</div>`; $("hint-btn").disabled = true; };
       $("verify").onclick = () => answerSwap();
       $("undo-all").onclick = () => { q.work = q.start.slice(); q.sel = -1; q.swaps = 0; drawSwap(); };
       drawSwap();
@@ -123,7 +176,7 @@
 
   function drawSwap() {
     const q = current;
-    const view = { arr: q.work, sorted: q.sorted };
+    const view = { arr: q.work, sorted: q.sorted, range: q.range, pivot: q.pivot };
     $("swap-area").innerHTML = miniBars(view, { clickable: !answered, selected: q.sel, id: "swap-bars" });
     $("swap-info").textContent = answered ? "" : q.sel >= 0
       ? `Selezionato A[${q.sel}]=${q.work[q.sel]}: clicca un'altra barra per scambiarle (o la stessa per deselezionare).`
@@ -200,7 +253,7 @@
     $("q-feedback").innerHTML = `<div class="feedback ${ok ? "ok" : "ko"}">
       <h4>${ok ? `Corretto! <span class="xp-pop">+${gained} XP</span>${streak > 1 ? ` <span class="streak-flame">· streak ${streak}</span>` : ""}` : "Risposta errata"}</h4>
       <p>${prefix}${current.explanation}</p></div>`;
-    const last = session.i === session.types.length - 1;
+    const last = session.total > 0 && session.i === session.total - 1;
     $("q-actions").innerHTML = `<button class="btn btn-primary" id="next-q">${last ? "Vedi il risultato" : "Domanda successiva →"}</button>` +
       (current.algo ? `<a class="btn btn-ghost" href="/simulator/${current.algo}" target="_blank" rel="noopener">Apri nel simulatore</a>` : "");
     $("next-q").onclick = advance;
@@ -217,14 +270,20 @@
   /* ---------------- Pannello laterale -------------------------------------- */
   function renderDots() {
     if (!session) return;
-    $("q-dots").innerHTML = session.types.map((_, k) =>
-      `<i class="${k < session.results.length ? (session.results[k] ? "ok" : "ko") : k === session.i ? "cur" : ""}"></i>`).join("");
+    // con sessione senza limite si mostrano solo le ultime 12 risposte
+    const n = session.total || Math.min(session.results.length + 1, 12);
+    const offset = session.total ? 0 : Math.max(0, session.results.length + 1 - n);
+    $("q-dots").innerHTML = Array.from({ length: n }, (_, j) => {
+      const k = j + offset;
+      return `<i class="${k < session.results.length ? (session.results[k] ? "ok" : "ko") : k === session.i && current ? "cur" : ""}"></i>`;
+    }).join("");
   }
 
   function renderSide() {
     const s = Progress.get();
     const info = Progress.levelInfo(s.xp);
-    $("s-q").textContent = session ? `${Math.min(session.i + 1, session.types.length)} / ${session.types.length}` : "—";
+    $("s-q").textContent = !session ? "—" : session.total
+      ? `${Math.min(session.i + 1, session.total)} / ${session.total}` : `${session.i + 1} (senza limite)`;
     $("s-score").textContent = session ? session.score : 0;
     $("s-correct").textContent = session ? session.correct : 0;
     $("s-streak").textContent = s.streak + (s.streak >= 3 ? " 🔥" : "");
@@ -234,7 +293,6 @@
   }
 
   /* ---------------- Input ---------------------------------------------------- */
-  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => startSession(b.dataset.mode)));
   document.addEventListener("keydown", (e) => {
     if (!session || !current || e.target.closest("input, textarea, select")) return;
     if (!answered && current.kind === "choice" && /^[1-4]$/.test(e.key)) {
@@ -247,7 +305,15 @@
   });
 
   renderSide();
+  // Link diretti: ?start=1 (sessione mista), ?mode=complete&algo=heap&n=10
   const params = new URLSearchParams(location.search);
-  if (params.get("start")) startSession("mixed");
-  else if (params.get("mode") && G.TYPES.includes(params.get("mode"))) startSession(params.get("mode"));
+  const qMode = params.get("mode");
+  if (qMode && (G.TYPES.includes(qMode) || qMode === "mixed")) {
+    prefs.mode = qMode;
+    if (params.has("algo")) prefs.algo = App.algo(params.get("algo")) ? params.get("algo") : "";
+    if (params.has("n")) prefs.len = [0, 5, 10, 20].includes(Number(params.get("n"))) ? Number(params.get("n")) : prefs.len;
+  }
+  renderMenu();
+  if (params.get("start")) startSession("mixed", "", 10);
+  else if (qMode && params.get("go") !== "0" && (G.TYPES.includes(qMode) || qMode === "mixed")) startSession(prefs.mode, prefs.algo, prefs.len);
 })();

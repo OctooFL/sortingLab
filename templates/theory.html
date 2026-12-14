@@ -73,7 +73,8 @@
       <div class="row">
         <a class="btn btn-sm btn-primary" href="{{ url_for('simulator', algo_id=a.id) }}">Simulatore</a>
         <a class="btn btn-sm" href="{{ url_for('code', algo_id=a.id) }}">Codice C</a>
-        <a class="btn btn-sm" href="{{ url_for('training') }}?mode=complexity">Quiz complessità</a>
+        <a class="btn btn-sm" href="{{ url_for('training') }}?mode=complete&amp;algo={{ a.id }}">Allenati: completa l'ordinamento</a>
+        <a class="btn btn-sm" href="{{ url_for('training') }}?mode=complexity&amp;algo={{ a.id }}">Quiz complessità</a>
       </div>
     </div>
   </aside>

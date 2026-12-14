@@ -11,44 +11,73 @@
 <div class="train-layout">
   <section>
     <div id="menu">
-      <button class="card mode-card" style="width:100%;margin-bottom:14px;border-color:var(--violet)" data-mode="mixed">
-        <span class="n">SESSIONE MISTA · 10 DOMANDE</span>
-        <h2 class="mt-0">Nuova sessione di allenamento</h2>
-        <p>Due domande per ciascuna delle cinque sfide, in ordine casuale. Consigliata per ripassare tutto.</p>
-      </button>
-      <div class="mode-grid">
-        <button class="card mode-card" data-mode="next">
+      <h2 class="step-h"><span>1</span> Scegli la categoria</h2>
+      <div class="mode-grid" id="cat-grid" role="radiogroup" aria-label="Categoria di allenamento">
+        <button class="card mode-card" data-mode="mixed" role="radio">
+          <span class="n">MISTA</span><h3 class="mt-0">Tutte le sfide</h3>
+          <p>Le cinque sfide in ordine casuale. Ideale per ripassare tutto.</p>
+          <span class="xp">10–20 XP</span><span class="cat-stat" data-stat="mixed"></span>
+        </button>
+        <button class="card mode-card" data-mode="complete" role="radio">
+          <span class="n">SFIDA 2 · CONSIGLIATA</span><h3 class="mt-0">Completa l'ordinamento</h3>
+          <p>Esegui tu il passaggio successivo scambiando le barre: passate, merge, partition, build_max_heap ed extract_node.</p>
+          <span class="xp">20 XP</span><span class="cat-stat" data-stat="complete"></span>
+        </button>
+        <button class="card mode-card" data-mode="next" role="radio">
           <span class="n">SFIDA 1</span><h3 class="mt-0">Indovina il prossimo passaggio</h3>
           <p>Dato lo stato di un algoritmo, scegli l'operazione che eseguirà subito dopo.</p>
-          <span class="xp">15 XP</span>
+          <span class="xp">15 XP</span><span class="cat-stat" data-stat="next"></span>
         </button>
-        <button class="card mode-card" data-mode="complete">
-          <span class="n">SFIDA 2</span><h3 class="mt-0">Completa l'ordinamento</h3>
-          <p>Esegui tu la passata successiva scambiando le barre.</p>
-          <span class="xp">20 XP</span>
-        </button>
-        <button class="card mode-card" data-mode="recognize">
+        <button class="card mode-card" data-mode="recognize" role="radio">
           <span class="n">SFIDA 3</span><h3 class="mt-0">Riconosci l'algoritmo</h3>
           <p>Leggi una sequenza di operazioni e individua chi la sta eseguendo.</p>
-          <span class="xp">10 XP</span>
+          <span class="xp">10 XP</span><span class="cat-stat" data-stat="recognize"></span>
         </button>
-        <button class="card mode-card" data-mode="complexity">
+        <button class="card mode-card" data-mode="complexity" role="radio">
           <span class="n">SFIDA 4</span><h3 class="mt-0">Complessità</h3>
           <p>Tempo, spazio, stabilità e proprietà teoriche.</p>
-          <span class="xp">10 XP</span>
+          <span class="xp">10 XP</span><span class="cat-stat" data-stat="complexity"></span>
         </button>
-        <button class="card mode-card" data-mode="order">
+        <button class="card mode-card" data-mode="order" role="radio">
           <span class="n">SFIDA 5</span><h3 class="mt-0">Metti in ordine i passaggi</h3>
           <p>Ricostruisci la sequenza corretta di quattro operazioni.</p>
-          <span class="xp">20 XP</span>
+          <span class="xp">20 XP</span><span class="cat-stat" data-stat="order"></span>
         </button>
+      </div>
+
+      <h2 class="step-h mt-3"><span>2</span> Personalizza la sessione</h2>
+      <div class="card train-options">
+        <div class="field">
+          <span>Algoritmo</span>
+          <div class="seg" id="opt-algo" role="radiogroup" aria-label="Algoritmo">
+            <button type="button" data-algo="">Tutti</button>
+            {% for a in algorithms %}<button type="button" data-algo="{{ a.id }}">{{ a.name.replace(' Sort', '') }}</button>{% endfor %}
+          </div>
+          <span class="muted" id="algo-note" style="font-size:.8rem"></span>
+        </div>
+        <div class="field">
+          <span>Numero di domande</span>
+          <div class="seg" id="opt-len" role="radiogroup" aria-label="Numero di domande">
+            <button type="button" data-len="5">5</button>
+            <button type="button" data-len="10">10</button>
+            <button type="button" data-len="20">20</button>
+            <button type="button" data-len="0">Senza limite</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-lg" id="start-btn">Inizia allenamento</button>
+          <span class="muted" id="start-summary" style="font-size:.88rem"></span>
+        </div>
       </div>
     </div>
 
     <div id="play" class="card hidden" aria-live="polite">
       <div class="q-head">
         <span class="badge" id="q-badge"></span>
-        <div class="q-progress" id="q-dots"></div>
+        <div class="row">
+          <div class="q-progress" id="q-dots"></div>
+          <button class="btn btn-sm btn-ghost" id="quit-btn" title="Termina la sessione e vedi il risultato">Termina</button>
+        </div>
       </div>
       <div id="q-body"></div>
       <div id="q-feedback"></div>

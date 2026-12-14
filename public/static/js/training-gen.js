@@ -33,9 +33,9 @@
     }
 
     /* ---------------- Sfida 1: prossimo passaggio ------------------------ */
-    function genNext() {
+    function genNext(only) {
       for (let attempt = 0; attempt < 30; attempt++) {
-        const algo = pick(SortEngine.ALGO_IDS);
+        const algo = only || pick(SortEngine.ALGO_IDS);
         const n = rnd(6, 8);
         const res = SortEngine.run(algo, distinct(n, 1, 60));
         const actionIdx = res.events.map((e, i) => (SortEngine.ACTION_TYPES.has(e.t) ? i : -1)).filter((i) => i > 0);
@@ -111,7 +111,7 @@
           explanation: `${esc(res.states[ei].msg)}<br><span class="muted">Riga di pseudocodice: <code>${esc(byId[algo].pseudocode[ev.line] || "")}</code></span>`,
         };
       }
-      return genComplexity();
+      return genComplexity(only);
     }
 
     /* ---------------- Sfida 2: completa la passata ----------------------- */
@@ -139,9 +139,9 @@
       },
     };
 
-    function genComplete() {
+    /* Passate "semplici" (Selection, Bubble, Insertion): calcolate a mano. */
+    function completeSimple(algo) {
       for (let attempt = 0; attempt < 50; attempt++) {
-        const algo = pick(["selection", "bubble", "insertion"]);
         const n = rnd(6, 7);
         let a = distinct(n, 1, 60);
         const k = rnd(0, n - 3); // passate gia' eseguite
@@ -155,14 +155,88 @@
           bubble: `la passata ${k + 1} (j da 0 a ${n - 2 - k})`,
           insertion: `l'inserimento di A[${k + 1}]=${a[k + 1]}`,
         }[algo];
+        const hint = {
+          selection: () => { const rest = a.slice(k); return `Il minimo di A[${k}..${n - 1}] è ${Math.min(...rest)}.`; },
+          bubble: () => `Alla fine della passata il massimo di A[0..${n - 1 - k}], cioè ${Math.max(...a.slice(0, n - k))}, sarà in A[${n - 1 - k}]; gli altri elementi avanzano di al più una posizione verso sinistra.`,
+          insertion: () => `key = ${a[k + 1]}: cerca nella parte ordinata A[0..${k}] il primo elemento ≤ ${a[k + 1]} partendo da destra.`,
+        }[algo]();
         return {
           type: "complete", kind: "swap", algo,
           prompt: `Questo è lo stato di <b>${name(algo)}</b> dopo ${k} passat${k === 1 ? "a" : "e"}. Esegui ${what}: clicca due barre per scambiarle finché l'array corrisponde allo stato <b>alla fine della passata</b>, poi premi Verifica.`,
-          start: a, target: out, sorted,
+          start: a, target: out, sorted, range: null, pivot: null, hint,
           explanation: `${note}<br>Stato corretto: <code>[${out.join(", ")}]</code>`,
         };
       }
-      return genComplexity();
+      return null;
+    }
+
+    /* Passaggi di Merge, Quick e Heap: estratti da un'esecuzione reale del
+       motore, quindi identici al simulatore e al codice C. */
+    function completeEngine(algo) {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const n = rnd(6, 8);
+        const res = SortEngine.run(algo, distinct(n, 1, 60));
+        const E = res.events, S = res.states;
+        const cands = [];
+        E.forEach((e, i) => {
+          if (algo === "merge" && e.t === "merge" && e.hi - e.lo >= 2) cands.push(i);
+          if (algo === "quick" && e.t === "call" && e.hi - e.lo >= 2) cands.push(i);
+          if (algo === "heap" && (e.t === "init" || (e.t === "extract" && S[i].heapSize >= 4))) cands.push(i);
+        });
+        if (!cands.length) continue;
+        const idx = pick(cands);
+        const ev = E[idx], before = S[idx];
+        let end = -1;
+        for (let k = idx + 1; k < E.length && end < 0; k++) {
+          const t = E[k].t;
+          if (algo === "merge" && t === "merged" && E[k].lo === ev.lo && E[k].hi === ev.hi) end = k;
+          if (algo === "quick" && t === "partitioned") end = k;
+          if (algo === "heap" && ev.t === "init" && t === "buildDone") end = k;
+          if (algo === "heap" && ev.t === "extract" && (t === "extract" || t === "done")) end = k - 1;
+        }
+        if (end < 0) continue;
+        const start = before.arr.slice(), target = S[end].arr.slice();
+        if (start.join() === target.join()) continue;
+        const swaps = [];
+        for (let k = idx + 1; k <= end; k++) if (E[k].t === "swap") swaps.push(SortEngine.describe(E[k], S[k - 1].arr));
+        const swapList = swaps.length ? `<br>Scambi eseguiti dall'algoritmo:<br>${swaps.map((t, i) => `${i + 1}. ${esc(t)}`).join("<br>")}` : "";
+        const result = `<br>Stato corretto: <code>[${target.join(", ")}]</code>`;
+        let prompt, range = null, pivot = null, explanation, hint;
+        const sorted = before.sorted.slice();
+        if (algo === "merge") {
+          const { lo, mid, hi } = ev;
+          range = [lo, hi];
+          prompt = `<b>Merge Sort</b> sta per eseguire <code>merge(A, ${lo}, ${mid}, ${hi})</code>: le metà A[${lo}..${mid}] e A[${mid + 1}..${hi}] sono già ordinate. Riproduci il risultato della fusione scambiando le barre.`;
+          hint = `Il merge prende ogni volta il minore tra i primi elementi delle due metà: il primo valore di A[${lo}..${hi}] sarà ${Math.min(start[lo], start[mid + 1])}.`;
+          explanation = `merge copia in T sempre il minore tra A[i] (metà sinistra) e A[j] (metà destra), poi ricopia T[${lo}..${hi}] in A: il segmento diventa ordinato senza toccare il resto dell'array.${result}`;
+        } else if (algo === "quick") {
+          const { lo, hi } = ev;
+          const mid = lo + ((hi - lo) >> 1);
+          range = [lo, hi];
+          pivot = mid;
+          prompt = `<b>Quick Sort</b> esegue <code>partition(A, ${lo}, ${hi})</code> con pivot centrale A[${mid}]=${start[mid]} e partizione di Lomuto: il pivot va prima scambiato con A[${hi}], poi gli elementi &lt; pivot vengono portati a sinistra uno alla volta. Riproduci lo stato alla fine della partizione.`;
+          hint = `L'algoritmo esegue ${swaps.length} scamb${swaps.length === 1 ? "io" : "i"}. Il primo è: ${esc(swaps[0] || "")}.`;
+          explanation = `La partizione di Lomuto non mette semplicemente i minori a sinistra: l'ordine interno dipende dagli scambi A[i] ↔ A[j] eseguiti mentre j scorre il segmento.${swapList}${result}`;
+        } else if (ev.t === "init") {
+          prompt = `<b>Heap Sort</b>: esegui <code>build_max_heap</code> su questo array, chiamando max_heapify sui nodi da ${(n >> 1) - 1} fino a 0. Riproduci lo stato del max-heap ottenuto.`;
+          hint = `L'algoritmo esegue ${swaps.length} scamb${swaps.length === 1 ? "io" : "i"}. Alla fine A[0] sarà il massimo, ${Math.max(...start)}.`;
+          explanation = `build_max_heap parte dall'ultimo nodo interno e risale verso la radice; ogni max_heapify fa scendere un valore finché è ≥ dei figli.${swapList}${result}`;
+        } else {
+          const size = before.heapSize;
+          range = [0, size - 1];
+          prompt = `<b>Heap Sort</b> (heap size = ${size}): esegui <code>extract_node</code>, cioè scambia la radice A[0]=${start[0]} con A[${size - 1}], riduci l'heap a ${size - 1} elementi e ripristina il max-heap con max_heapify(A, ${size - 1}, 0).`;
+          hint = `L'algoritmo esegue ${swaps.length} scamb${swaps.length === 1 ? "io" : "i"}: il primo è sempre radice ↔ ultima foglia.`;
+          explanation = `Il massimo ${start[0]} finisce in A[${size - 1}] (zona ordinata); il valore arrivato in radice scende scambiandosi ogni volta con il figlio maggiore.${swapList}${result}`;
+        }
+        return { type: "complete", kind: "swap", algo, prompt, start, target, sorted, range, pivot, hint, explanation };
+      }
+      return null;
+    }
+
+    function genComplete(algo) {
+      const a = algo || pick(SortEngine.ALGO_IDS);
+      const q = PASSES[a] ? completeSimple(a) : completeEngine(a);
+      return q || genComplexity(algo);
     }
 
     /* ---------------- Sfida 3: riconosci l'algoritmo --------------------- */
@@ -196,36 +270,38 @@
     /* ---------------- Sfida 4: complessita' ------------------------------ */
     const CASE_NAME = { best: "migliore", average: "medio", worst: "peggiore" };
     const STATIC_Q = [
-      { q: "Quanti confronti esegue Selection Sort su un array di n elementi già ordinato?", a: "n(n−1)/2", d: ["n−1", "n log₂ n", "0"],
+      { al: "selection", q: "Quanti confronti esegue Selection Sort su un array di n elementi già ordinato?", a: "n(n−1)/2", d: ["n−1", "n log₂ n", "0"],
         e: "Selection Sort cerca sempre il minimo scorrendo tutta la parte non ordinata: (n−1)+(n−2)+…+1 = n(n−1)/2 confronti, qualunque sia l'input." },
-      { q: "Quale ricorrenza descrive il tempo di Merge Sort?", a: "T(n) = 2T(n/2) + Θ(n)", d: ["T(n) = T(n−1) + Θ(n)", "T(n) = T(n/2) + Θ(1)", "T(n) = 2T(n/2) + Θ(1)"],
+      { al: "merge", q: "Quale ricorrenza descrive il tempo di Merge Sort?", a: "T(n) = 2T(n/2) + Θ(n)", d: ["T(n) = T(n−1) + Θ(n)", "T(n) = T(n/2) + Θ(1)", "T(n) = 2T(n/2) + Θ(1)"],
         e: "Due chiamate ricorsive su metà array più un merge lineare. Per il Master Theorem (caso 2) la soluzione è Θ(n log n)." },
-      { q: "Qual è il costo di build_max_heap su n elementi?", a: "O(n)", d: ["O(n log n)", "O(log n)", "O(n²)"],
+      { al: "heap", q: "Qual è il costo di build_max_heap su n elementi?", a: "O(n)", d: ["O(n log n)", "O(log n)", "O(n²)"],
         e: "Anche se ogni max_heapify costa O(log n), la maggior parte dei nodi è vicina alle foglie: la somma delle altezze è O(n)." },
-      { q: "Quando Quick Sort raggiunge il caso peggiore O(n²)?", a: "Quando il pivot è sempre il minimo o il massimo del segmento",
+      { al: "quick", q: "Quando Quick Sort raggiunge il caso peggiore O(n²)?", a: "Quando il pivot è sempre il minimo o il massimo del segmento",
         d: ["Quando l'array è già ordinato, con qualunque scelta del pivot", "Quando il pivot è sempre l'elemento mediano", "Mai: Quick Sort è sempre O(n log n)"],
         e: "Partizioni sbilanciate (n−1 e 0 elementi) danno T(n) = T(n−1) + Θ(n) = Θ(n²). Con il pivot centrale l'array già ordinato è invece un caso favorevole." },
-      { q: "Qual è il numero massimo di scambi eseguiti da Selection Sort?", a: "n − 1", d: ["n(n−1)/2", "n log₂ n", "n²"],
+      { al: "selection", q: "Qual è il numero massimo di scambi eseguiti da Selection Sort?", a: "n − 1", d: ["n(n−1)/2", "n log₂ n", "n²"],
         e: "Al più uno scambio per ciascuna delle n−1 iterazioni esterne: per questo Selection Sort è indicato quando le scritture sono costose." },
-      { q: "Insertion Sort ha costo Θ(n + I). Che cosa rappresenta I?", a: "Il numero di inversioni dell'array", d: ["Il numero di elementi distinti", "L'altezza della ricorsione", "Il numero di passate"],
+      { al: "insertion", q: "Insertion Sort ha costo Θ(n + I). Che cosa rappresenta I?", a: "Il numero di inversioni dell'array", d: ["Il numero di elementi distinti", "L'altezza della ricorsione", "Il numero di passate"],
         e: "Ogni spostamento A[j+1] ← A[j] elimina esattamente un'inversione (coppia fuori ordine). Su un array quasi ordinato I è piccolo." },
-      { q: "Qual è l'altezza di un heap binario con n elementi?", a: "⌊log₂ n⌋", d: ["n/2", "⌈√n⌉", "n − 1"],
+      { al: "heap", q: "Qual è l'altezza di un heap binario con n elementi?", a: "⌊log₂ n⌋", d: ["n/2", "⌈√n⌉", "n − 1"],
         e: "Un heap è un albero binario completo: ogni livello raddoppia i nodi, quindi l'altezza è ⌊log₂ n⌋. Per questo max_heapify costa O(log n)." },
       { q: "Qual è il limite inferiore per gli ordinamenti basati su confronti (caso peggiore)?", a: "Ω(n log n)", d: ["Ω(n)", "Ω(n²)", "Ω(log n)"],
         e: "L'albero di decisione deve avere almeno n! foglie, quindi altezza ≥ log₂(n!) = Ω(n log n). Merge Sort e Heap Sort sono asintoticamente ottimi." },
-      { q: "In Bubble Sort, il numero totale di scambi è uguale a…", a: "il numero di inversioni dell'array", d: ["n − 1", "n(n−1)/2 sempre", "il numero di passate"],
+      { al: "bubble", q: "In Bubble Sort, il numero totale di scambi è uguale a…", a: "il numero di inversioni dell'array", d: ["n − 1", "n(n−1)/2 sempre", "il numero di passate"],
         e: "Ogni scambio tra vicini fuori ordine elimina esattamente un'inversione, e l'algoritmo termina quando non ce ne sono più." },
-      { q: "Quale proprietà rende Merge Sort stabile?", a: "Nel merge, a parità di valore, si copia prima l'elemento della metà sinistra",
+      { al: "merge", q: "Quale proprietà rende Merge Sort stabile?", a: "Nel merge, a parità di valore, si copia prima l'elemento della metà sinistra",
         d: ["Divide sempre l'array esattamente a metà", "Usa un buffer ausiliario di n elementi", "Ha complessità O(n log n) in tutti i casi"],
         e: "Il confronto A[i] ≤ A[j] preferisce la metà sinistra: gli elementi uguali mantengono l'ordine relativo originale." },
-      { q: "Perché Quick Sort usa in media O(log n) di spazio pur essendo in-place?", a: "Per lo stack delle chiamate ricorsive",
+      { al: "quick", q: "Perché Quick Sort usa in media O(log n) di spazio pur essendo in-place?", a: "Per lo stack delle chiamate ricorsive",
         d: ["Per il buffer di partizione", "Per memorizzare i pivot", "Per la copia dell'array"],
         e: "La partizione lavora in loco, ma ogni livello di ricorsione occupa un record di attivazione: in media log n livelli, n nel caso peggiore." },
     ];
 
-    function genComplexity() {
-      const r = Math.random();
-      const A = pick(ALGOS);
+    function genComplexity(only) {
+      const own = only ? STATIC_Q.filter((q) => q.al === only) : [];
+      // con un algoritmo scelto: domande su tempo/spazio/stabilita' o domande teoriche su di lui
+      const r = only ? (own.length && Math.random() < 0.4 ? 1 : Math.random() * 0.46) : Math.random();
+      const A = only ? byId[only] : pick(ALGOS);
       const base = { type: "complexity", kind: "choice", algo: A.id };
       const cxs = ["O(n)", "O(n log n)", "O(n²)", "O(log n)"];
       if (r < 0.22) {
@@ -261,14 +337,14 @@
         const c = choice(right.name, shuffle(bad).slice(0, 3).map((a) => a.name));
         return { ...base, algo: right.id, prompt: v.q, ...c, explanation: v.e };
       }
-      const s = pick(STATIC_Q);
+      const s = pick(own.length ? own : STATIC_Q);
       return { ...base, algo: null, prompt: s.q, ...choice(s.a, s.d), explanation: s.e };
     }
 
     /* ---------------- Sfida 5: ordina i passaggi ------------------------- */
-    function genOrder() {
+    function genOrder(only) {
       for (let attempt = 0; attempt < 40; attempt++) {
-        const algo = pick(SortEngine.ALGO_IDS);
+        const algo = only || pick(SortEngine.ALGO_IDS);
         const res = SortEngine.run(algo, distinct(rnd(5, 6), 1, 50));
         const acts = res.events.map((e, i) => (SortEngine.ACTION_TYPES.has(e.t) ? i : -1)).filter((i) => i > 0);
         if (acts.length < 5) continue;
@@ -287,11 +363,17 @@
           explanation: `Ordine corretto:<br>${texts.map((t, i) => `${i + 1}. ${esc(t)}`).join("<br>")}`,
         };
       }
-      return genComplexity();
+      return genComplexity(only);
     }
 
     const GENERATORS = { next: genNext, complete: genComplete, recognize: genRecognize, complexity: genComplexity, order: genOrder };
-    return { generate: (type) => GENERATORS[type](), TYPES: Object.keys(GENERATORS), shuffle };
+    /* algo (facoltativo) limita le domande a un solo algoritmo; "Riconosci
+       l'algoritmo" lo ignora, perche' la risposta sarebbe gia' nota. */
+    return {
+      generate: (type, algo) => GENERATORS[type](type === "recognize" ? null : (byId[algo] ? algo : null)),
+      TYPES: Object.keys(GENERATORS),
+      shuffle,
+    };
   }
 
   if (typeof module !== "undefined" && module.exports) module.exports = create;

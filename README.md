@@ -9,7 +9,7 @@ Selection, Insertion, Bubble, Merge, Quick (pivot centrale + Lomuto) e Heap Sort
 |---|---|
 | **Dashboard** (`/`) | Schede dei sei algoritmi, livello/XP, statistiche, precisione per sfida, algoritmi studiati |
 | **Simulatore** (`/simulator/<algo>`) | Barre animate da eventi reali (confronti, scambi, scritture), passo avanti/indietro, timeline, velocità, input manuale, pseudocodice evidenziato, buffer T e albero delle chiamate (Merge), pivot e zone di partizione (Quick), albero dell'heap con verifica della proprietà (Heap) |
-| **Training** (`/training`) | 5 sfide generate eseguendo gli algoritmi: prossimo passaggio, completa la passata, riconosci l'algoritmo, complessità, ordina i passaggi. XP, streak, livelli, sessioni |
+| **Training** (`/training`) | Scegli la categoria (mista o una delle 5 sfide), l'algoritmo e il numero di domande (5/10/20/senza limite). Sfide: prossimo passaggio, completa l'ordinamento (passate di Selection/Bubble/Insertion, `merge`, `partition`, `build_max_heap`, `extract_node`, con suggerimento), riconosci l'algoritmo, complessità, ordina i passaggi. XP, streak, livelli, sessioni. Link diretti: `/training?mode=complete&algo=heap&n=10` |
 | **Code Lab** (`/code/<algo>`) | Codice C99 completo e compilabile, syntax highlighting, note sulle istruzioni chiave, copia e download |
 | **Teoria** (`/theory/<algo>`) | Passi, pseudocodice, casi migliore/medio/peggiore, spazio, stabilità, in-place, differenze |
 | **Confronto** (`/comparison`) | Tabella delle complessità, benchmark (confronti, scritture, tempo) su n = 10…2000, gara visiva |

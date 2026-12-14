@@ -31,6 +31,23 @@ for (const type of G.TYPES) {
   }
   console.log(type.padEnd(11), JSON.stringify(counts));
 }
+// Filtro per algoritmo: ogni categoria (tranne "recognize") rispetta l'algoritmo scelto
+for (const type of G.TYPES) {
+  for (const a of SortEngine.ALGO_IDS) {
+    for (let t = 0; t < 300; t++) {
+      const q = G.generate(type, a);
+      if (type !== "recognize" && q.algo && q.algo !== a) fail(`filtro ${type}/${a} -> ${q.algo}`, q);
+      if (type === "complete" && q.type !== "complete") fail(`complete/${a} non generata`, q);
+      if (q.kind === "swap") {
+        if (q.start.slice().sort((x, y) => x - y).join() !== q.target.slice().sort((x, y) => x - y).join()) fail("multiset", q);
+        if (q.start.join() === q.target.join()) fail("noop", q);
+        if (!q.hint) fail("hint mancante", q);
+      }
+    }
+  }
+}
+console.log("filtro per algoritmo ok");
+
 // esempio leggibile
 console.log(JSON.stringify(G.generate("next"), null, 1).slice(0, 900));
 console.log(fails ? `${fails} errori` : "tutto ok");
