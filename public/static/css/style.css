@@ -365,7 +365,7 @@ input[type="range"] { accent-color: var(--violet); width: 100%; }
 .counter { background: var(--bg-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
 .counter b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .counter span { font-size: .7rem; color: var(--muted); }
-.pseudo { font-family: var(--mono); font-size: .78rem; line-height: 1.75; background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 0; overflow-x: auto; }
+.pseudo { position: relative; font-family: var(--mono); font-size: .78rem; line-height: 1.75; background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 0; overflow-x: auto; }
 .pseudo div { padding: 0 12px; white-space: pre; color: var(--text-2); border-left: 2px solid transparent; transition: background .2s, color .2s; }
 .pseudo div.hl { background: rgba(139, 92, 246, .16); color: #fff; border-left-color: var(--violet); }
 .pseudo .ln { display: inline-block; width: 20px; color: var(--muted); opacity: .6; user-select: none; }

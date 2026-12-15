@@ -247,8 +247,8 @@ ALGORITHMS = [
         "file": "quick_sort.c",
         "tagline": "Partiziona attorno a un pivot, poi ricorre.",
         "description": (
-            "Sceglie come pivot l'elemento mediano (posizione centrale), partiziona "
-            "l'array con minori a sinistra e maggiori a destra, poi ordina ricorsivamente le due parti."
+            "Sceglie come pivot il valore centrale A[(l+r)/2], partiziona l'array con due indici i e j "
+            "che si vengono incontro (minori a sinistra, maggiori a destra) e ordina ricorsivamente le due parti."
         ),
         "difficulty": 3,
         "difficulty_label": "Avanzato",
@@ -257,52 +257,51 @@ ALGORITHMS = [
         "stable": False,
         "in_place": True,
         "steps": [
-            "Scelta del pivot: l'elemento in posizione centrale mid = ⌊(lo+hi)/2⌋, che viene spostato in A[hi].",
-            "Partizione (Lomuto): l'indice i delimita la zona A[lo..i] degli elementi < pivot; j scorre da lo a hi−1.",
-            "Se A[j] < pivot, incrementa i e scambia A[i] con A[j]: l'elemento entra nella zona dei minori.",
-            "Alla fine scambia A[i+1] con A[hi]: il pivot è nella sua posizione definitiva p = i+1.",
-            "Ordina ricorsivamente A[lo..p−1] e A[p+1..hi]. I segmenti di 0 o 1 elementi sono già ordinati.",
+            "Scelta del pivot: il valore dell'elemento centrale, pivot = A[(l+r)/2]. Si usa il valore, non l'indice: durante gli scambi l'elemento può spostarsi.",
+            "Si parte con i = l e j = r. L'indice i avanza finché A[i] < pivot: si ferma sul primo elemento ≥ pivot.",
+            "L'indice j arretra finché A[j] > pivot: si ferma sul primo elemento ≤ pivot.",
+            "Se i ≤ j, A[i] e A[j] sono dalla parte sbagliata: si scambiano, poi i avanza e j arretra di una posizione. Si ripete finché i e j si incrociano (i > j).",
+            "Ora A[l..j] ≤ pivot ≤ A[i..r]: si chiama quickSort(A, l, j) se l < j e quickSort(A, i, r) se i < r. Gli eventuali elementi tra j e i sono uguali al pivot e già al loro posto.",
         ],
         "pseudocode": [
-            "quickSort(A, lo, hi):",
-            "    if lo < hi",
-            "        p ← partition(A, lo, hi)",
-            "        quickSort(A, lo, p−1)",
-            "        quickSort(A, p+1, hi)",
-            "partition(A, lo, hi):",
-            "    mid ← ⌊(lo+hi)/2⌋; swap(A[mid], A[hi])",
-            "    pivot ← A[hi]; i ← lo − 1",
-            "    for j ← lo to hi−1",
-            "        if A[j] < pivot",
-            "            i ← i + 1; swap(A[i], A[j])",
-            "    swap(A[i+1], A[hi])",
-            "    return i + 1",
+            "quickSort(A, l, r):",
+            "    pivot ← A[(l + r) / 2]",
+            "    i ← l; j ← r",
+            "    while i ≤ j",
+            "        while A[i] < pivot: i ← i + 1",
+            "        while A[j] > pivot: j ← j − 1",
+            "        if i ≤ j",
+            "            swap(A[i], A[j])",
+            "            i ← i + 1; j ← j − 1",
+            "    if l < j: quickSort(A, l, j)",
+            "    if i < r: quickSort(A, i, r)",
         ],
         "cases": {
-            "best": "Il pivot divide sempre a metà: T(n) = 2T(n/2) + Θ(n) → Θ(n log n). Con il pivot centrale gli array già ordinati (o in ordine inverso) si avvicinano a questo caso.",
-            "average": "Su input casuali le partizioni sono mediamente bilanciate: circa 1,39·n·log₂n confronti → Θ(n log n).",
-            "worst": "Se il pivot è sempre il minimo o il massimo le partizioni sono di n−1 e 0 elementi → Θ(n²). Con il pivot mediano succede con input costruiti ad hoc o con molti valori uguali (con il confronto < gli uguali al pivot finiscono tutti a destra).",
+            "best": "Il pivot divide ogni segmento a metà: T(n) = 2T(n/2) + Θ(n) → Θ(n log n). Con il pivot centrale gli array già ordinati, in ordine inverso o con tutti valori uguali sono casi favorevoli.",
+            "average": "Su input casuali le partizioni sono mediamente bilanciate: la partizione costa Θ(n) per livello e i livelli sono O(log n) → Θ(n log n).",
+            "worst": "Se il pivot è sempre vicino al minimo o al massimo del segmento, una parte ha quasi tutti gli elementi: T(n) = T(n−1) + Θ(n) → Θ(n²). Con il pivot centrale succede solo con input costruiti apposta.",
         },
         "stability_note": (
-            "Non è stabile: gli scambi della partizione spostano elementi a distanza, "
-            "alterando l'ordine relativo di chiavi uguali."
+            "Non è stabile: lo scambio tra A[i] e A[j] sposta elementi a distanza e può invertire "
+            "l'ordine relativo di chiavi uguali."
         ),
         "features": [
             "In pratica spesso il più veloce: ciclo interno semplice e ottima località di cache.",
             "In-place: usa solo lo stack della ricorsione, O(log n) in media.",
-            "La scelta del pivot è cruciale: centrale, casuale o mediana di tre riducono il rischio del caso peggiore.",
+            "Gli elementi uguali al pivot fermano sia i che j e vengono scambiati: anche con molti duplicati le partizioni restano bilanciate.",
+            "Il pivot non finisce necessariamente nella sua posizione definitiva: la ricorsione è su A[l..j] e A[i..r].",
         ],
         "differences": (
             "Come Merge Sort è divide et impera, ma il lavoro si fa prima della ricorsione (partizione) invece che dopo (merge). "
             "Non richiede buffer ausiliario, però non è stabile e ha caso peggiore O(n²), a differenza di Merge Sort e Heap Sort."
         ),
         "code_notes": [
-            ["int mid = lo + (hi - lo) / 2;", "Strategia del pivot: elemento centrale del segmento."],
-            ["swap(&a[mid], &a[hi]);", "Il pivot viene parcheggiato in fondo così da poter usare la partizione di Lomuto."],
-            ["int i = lo - 1;", "A[lo..i] è la zona degli elementi minori del pivot: inizialmente vuota."],
-            ["if (a[j] < pivot)", "Gli elementi minori entrano nella zona sinistra; gli altri restano a destra."],
-            ["swap(&a[i + 1], &a[hi]);", "Il pivot raggiunge la posizione definitiva: a sinistra solo minori, a destra solo ≥."],
-            ["quick_sort_rec(a, lo, p - 1);", "Il pivot è escluso dalle chiamate ricorsive: ogni chiamata lo fissa per sempre."],
+            ["int pivot = a[(l + r) / 2];", "Strategia del pivot: il valore dell'elemento centrale del segmento."],
+            ["while (a[i] < pivot) {", "i salta gli elementi già a sinistra giusti; si ferma su un elemento ≥ pivot (il pivot stesso fa da sentinella)."],
+            ["while (a[j] > pivot) {", "j salta gli elementi già a destra giusti; si ferma su un elemento ≤ pivot."],
+            ["swap(&a[i], &a[j]);", "A[i] e A[j] erano dalla parte sbagliata: lo scambio li sistema entrambi."],
+            ["while (i <= j) {", "Il ciclo termina quando gli indici si incrociano: allora A[l..j] ≤ pivot ≤ A[i..r]."],
+            ["if (l < j) {", "Si ricorre solo sulle parti con almeno due elementi."],
         ],
     },
     {

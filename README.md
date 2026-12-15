@@ -1,7 +1,7 @@
 # Sorting Lab
 
 Piattaforma didattica interattiva per imparare, simulare e ripassare sei algoritmi di ordinamento:
-Selection, Insertion, Bubble, Merge, Quick (pivot centrale + Lomuto) e Heap Sort (max_heapify + extract_node).
+Selection, Insertion, Bubble, Merge, Quick (pivot A[(l+r)/2] e partizione a due indici i, j) e Heap Sort (max_heapify + extract_node).
 
 ## Funzionalità
 

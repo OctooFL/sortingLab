@@ -54,12 +54,13 @@ for (const algo of E.ALGO_IDS) {
       }
       if (algo === "quick" && ev.t === "partitioned") {
         checks++;
-        const p = ev.p;
-        for (let k = ev.lo; k < p; k++) if (!(st.arr[k] < st.arr[p])) fail(`quick left side ${st.arr}`);
-        for (let k = p + 1; k <= ev.hi; k++) if (!(st.arr[k] >= st.arr[p])) fail(`quick right side ${st.arr}`);
-        if (st.arr[p] !== expected[p]) fail(`quick pivot not final`);
+        const { lo, hi, i, j, pivot } = ev;
+        if (!(i > j)) fail(`quick: i e j non incrociati`);
+        for (let k = lo; k <= j; k++) if (!(st.arr[k] <= pivot)) fail(`quick left side ${st.arr}`);
+        for (let k = i; k <= hi; k++) if (!(st.arr[k] >= pivot)) fail(`quick right side ${st.arr}`);
+        for (let k = j + 1; k < i; k++) if (st.arr[k] !== pivot) fail(`quick middle != pivot ${st.arr}`);
       }
-      if (ev.t === "sorted" && (algo === "selection" || algo === "bubble" || algo === "heap")) {
+      if ((ev.t === "sorted" && (algo === "selection" || algo === "bubble" || algo === "heap")) || (algo === "quick" && ev.t === "partitioned")) {
         checks++;
         st.sorted.forEach((s, k) => { if (s && st.arr[k] !== expected[k]) fail(`${algo} marked sorted but not final at ${k}`); });
       }

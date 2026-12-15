@@ -1,15 +1,17 @@
 /*
- * Quick Sort (pivot = elemento mediano, partizione di Lomuto)
+ * Quick Sort (pivot = A[(l+r)/2], partizione a due indici i e j)
  * ---------------------------------------------------------------
- * Strategia del pivot: si sceglie l'elemento in posizione centrale
- * mid = lo + (hi - lo) / 2 e lo si sposta in fondo (A[hi]). Poi la
- * partizione di Lomuto porta a sinistra tutti gli elementi < pivot;
- * infine il pivot viene collocato nella sua posizione definitiva i+1.
- * Scegliere l'elemento centrale evita il caso peggiore su array gia'
- * ordinati o in ordine inverso (che col pivot "ultimo" sarebbe O(n^2)).
+ * Strategia del pivot: il pivot e' il VALORE dell'elemento centrale
+ * A[(l+r)/2]. L'indice i parte da l e avanza finche' trova un elemento
+ * >= pivot; l'indice j parte da r e arretra finche' trova un elemento
+ * <= pivot. Se i <= j i due elementi sono "dalla parte sbagliata":
+ * si scambiano e si prosegue. Quando i e j si incrociano:
+ *   A[l..j] <= pivot <= A[i..r]
+ * e si ordinano ricorsivamente le due parti (se hanno almeno 2 elementi).
+ * Gli eventuali elementi tra j e i sono uguali al pivot e gia' al loro posto.
  *
  * Tempo:  O(n log n) caso migliore e medio, O(n^2) caso peggiore
- *         (es. molti elementi uguali o input costruiti ad hoc)
+ *         (pivot sempre vicino al minimo o al massimo del segmento)
  * Spazio: O(log n) medio di stack di ricorsione (O(n) nel caso peggiore)
  *         in-place, NON stabile
  *
@@ -26,39 +28,34 @@ static void swap(int *a, int *b)
     *b = tmp;
 }
 
-/* Partiziona A[lo..hi] e restituisce la posizione finale del pivot. */
-static int partition(int a[], int lo, int hi)
+/* Ordina A[l..r] (estremi inclusi). */
+void quick_sort(int a[], int l, int r)
 {
-    int mid = lo + (hi - lo) / 2;
-    swap(&a[mid], &a[hi]);                /* pivot mediano spostato in fondo */
-    int pivot = a[hi];
+    int i = l;
+    int j = r;
+    int pivot = a[(l + r) / 2];           /* valore dell'elemento centrale */
 
-    int i = lo - 1;                       /* A[lo..i] contiene elementi < pivot */
-    for (int j = lo; j < hi; j++) {
-        if (a[j] < pivot) {
+    while (i <= j) {
+        while (a[i] < pivot) {            /* cerca da sinistra un elemento >= pivot */
             i++;
-            if (i != j) {
-                swap(&a[i], &a[j]);
-            }
+        }
+        while (a[j] > pivot) {            /* cerca da destra un elemento <= pivot */
+            j--;
+        }
+        if (i <= j) {
+            swap(&a[i], &a[j]);           /* se i == j lo scambio non ha effetto */
+            i++;
+            j--;
         }
     }
+    /* Ora i > j:  A[l..j] <= pivot <= A[i..r] */
 
-    swap(&a[i + 1], &a[hi]);              /* pivot nella posizione definitiva */
-    return i + 1;
-}
-
-static void quick_sort_rec(int a[], int lo, int hi)
-{
-    if (lo < hi) {
-        int p = partition(a, lo, hi);
-        quick_sort_rec(a, lo, p - 1);     /* elementi minori del pivot */
-        quick_sort_rec(a, p + 1, hi);     /* elementi >= pivot         */
+    if (l < j) {
+        quick_sort(a, l, j);              /* parte sinistra */
     }
-}
-
-void quick_sort(int a[], int n)
-{
-    quick_sort_rec(a, 0, n - 1);
+    if (i < r) {
+        quick_sort(a, i, r);              /* parte destra */
+    }
 }
 
 static void print_array(const int a[], int n)
@@ -82,7 +79,9 @@ int main(int argc, char *argv[])
 
     printf("Prima: ");
     print_array(a, n);
-    quick_sort(a, n);
+    if (n > 1) {
+        quick_sort(a, 0, n - 1);
+    }
     printf("Dopo:  ");
     print_array(a, n);
 

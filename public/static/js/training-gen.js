@@ -55,7 +55,14 @@
         const { i, j } = ev;
         switch (ev.t) {
           case "compare":
-            if (j === null || j === undefined) { // Insertion: A[j] vs key
+            if ((j === null || j === undefined) && ev.label === "pivot") { // Quick: A[i] o A[j] vs pivot
+              const P = before.ptr;
+              const other = i === P.i ? P.j : P.i;
+              add({ t: "compare", i: i + 1, j: null, vj: ev.vj, label: "pivot" });
+              add({ t: "compare", i: i - 1, j: null, vj: ev.vj, label: "pivot" });
+              if (other !== undefined) add({ t: "compare", i: other, j: null, vj: ev.vj, label: "pivot" });
+              if (P.i !== undefined && P.j !== undefined && P.i < P.j) add({ t: "swap", i: P.i, j: P.j });
+            } else if (j === null || j === undefined) { // Insertion: A[j] vs key
               add({ t: "compare", i: i - 1, j: null, vj: ev.vj });
               add({ t: "shift", i: i + 1, from: i });
               add({ t: "insert", i: i + 1, v: ev.vj });
@@ -214,9 +221,9 @@
           const mid = lo + ((hi - lo) >> 1);
           range = [lo, hi];
           pivot = mid;
-          prompt = `<b>Quick Sort</b> esegue <code>partition(A, ${lo}, ${hi})</code> con pivot centrale A[${mid}]=${start[mid]} e partizione di Lomuto: il pivot va prima scambiato con A[${hi}], poi gli elementi &lt; pivot vengono portati a sinistra uno alla volta. Riproduci lo stato alla fine della partizione.`;
+          prompt = `<b>Quick Sort</b> esegue la partizione di <code>quickSort(A, ${lo}, ${hi})</code> con pivot = A[(${lo}+${hi})/2] = A[${mid}] = ${start[mid]}: i parte da ${lo} e avanza finché A[i] &lt; pivot, j parte da ${hi} e arretra finché A[j] &gt; pivot; se i ≤ j si scambiano. Riproduci lo stato quando i e j si incrociano.`;
           hint = `L'algoritmo esegue ${swaps.length} scamb${swaps.length === 1 ? "io" : "i"}. Il primo è: ${esc(swaps[0] || "")}.`;
-          explanation = `La partizione di Lomuto non mette semplicemente i minori a sinistra: l'ordine interno dipende dagli scambi A[i] ↔ A[j] eseguiti mentre j scorre il segmento.${swapList}${result}`;
+          explanation = `La partizione non ordina il segmento: sposta soltanto, con gli scambi A[i] ↔ A[j], gli elementi che si trovano dalla parte sbagliata rispetto al pivot. Alla fine A[${lo}..j] ≤ ${start[mid]} ≤ A[i..${hi}].${swapList}${result}`;
         } else if (ev.t === "init") {
           prompt = `<b>Heap Sort</b>: esegui <code>build_max_heap</code> su questo array, chiamando max_heapify sui nodi da ${(n >> 1) - 1} fino a 0. Riproduci lo stato del max-heap ottenuto.`;
           hint = `L'algoritmo esegue ${swaps.length} scamb${swaps.length === 1 ? "io" : "i"}. Alla fine A[0] sarà il massimo, ${Math.max(...start)}.`;
@@ -245,7 +252,7 @@
       insertion: "Insertion Sort confronta gli elementi con una variabile key e usa spostamenti A[j+1] ← A[j] seguiti da un inserimento.",
       bubble: "Bubble Sort confronta e scambia solo coppie adiacenti A[j], A[j+1], con j che avanza da sinistra a destra.",
       merge: "Merge Sort copia gli elementi nel buffer ausiliario T e poi li ricopia in A: è l'unico che usa un array di appoggio.",
-      quick: "Quick Sort confronta molti elementi sempre con lo stesso pivot (parcheggiato in fondo al segmento) e scambia quelli minori nella zona sinistra.",
+      quick: "Quick Sort confronta gli elementi con il valore del pivot partendo da entrambe le estremità (i avanza da sinistra, j arretra da destra) e scambia A[i] con A[j] quando sono dalla parte sbagliata.",
       heap: "Heap Sort confronta un nodo con i figli 2i+1 e 2i+2 e scambia il padre con il figlio maggiore (max_heapify); poi scambia la radice A[0] con l'ultima foglia.",
     };
 

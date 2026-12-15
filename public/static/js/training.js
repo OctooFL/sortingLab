@@ -125,7 +125,7 @@
     if (ctx.view) {
       const ptr = Object.entries(ctx.view.ptr || {}).map(([k, v]) => `${k}=${v}`).join(", ");
       const extras = [
-        ctx.view.key ? `key = ${ctx.view.key.value}` : "",
+        ctx.view.key ? `${ctx.view.key.label || "key"} = ${ctx.view.key.value}` : "",
         ctx.view.heapSize !== null && ctx.view.heapSize !== undefined ? `heap size = ${ctx.view.heapSize}` : "",
         ptr ? `puntatori: ${ptr}` : "",
         ctx.view.pivot !== null && ctx.view.pivot !== undefined ? `pivot in A[${ctx.view.pivot}]` : "",

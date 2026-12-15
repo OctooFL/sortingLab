@@ -27,7 +27,7 @@
     insertion: [["#22d3ee", "Scrittura (spostamento/inserimento)"]],
     bubble: [],
     merge: [["#22d3ee", "Scrittura / copia"], ["#60a5fa", "Nodo diviso"], ["#8b5cf6", "Chiamata attiva"]],
-    quick: [["#a855f7", "Pivot"], ["#a78bfa", "Zona < pivot (bordo)"], ["#60a5fa", "Zona ≥ pivot (bordo)"]],
+    quick: [["#a855f7", "Elemento pivot"], ["#a78bfa", "Zona ≤ pivot (bordo, sinistra di i)"], ["#60a5fa", "Zona ≥ pivot (bordo, destra di j)"]],
     heap: [["#8b5cf6", "Nodo in max_heapify"], ["#34d399", "Estratto (fuori dall'heap)"]],
   };
 
@@ -140,11 +140,11 @@
     const cmp = new Set(st.cmp), swp = new Set(st.swp), wr = new Set(st.wr);
     const range = st.range;
 
-    // Zone della partizione di Lomuto (Quick Sort)
+    // Zone della partizione di Quick Sort: A[l..i-1] <= pivot, A[j+1..r] >= pivot
     let ltZone = null, geZone = null;
-    if (ALGO === "quick" && st.pivot !== null && range && st.ptr.j !== undefined) {
-      ltZone = [range[0], st.ptr.i];
-      geZone = [st.ptr.i + 1, st.ptr.j - 1];
+    if (ALGO === "quick" && st.key && range && st.ptr.i !== undefined && st.ptr.j !== undefined) {
+      ltZone = [range[0], st.ptr.i - 1];
+      geZone = [st.ptr.j + 1, range[1]];
     }
 
     for (let i = 0; i < n; i++) {
@@ -310,7 +310,7 @@
 
   function renderInfo(st) {
     el.phase.textContent = st.phase || (st.type === "init" ? "Pronto" : "");
-    el.extra.innerHTML = st.key ? `<span class="key-reg">key = <b>${st.key.value}</b></span>` : "";
+    el.extra.innerHTML = st.key ? `<span class="key-reg">${st.key.label || "key"} = <b>${st.key.value}</b></span>` : "";
     el.stepType.textContent = TYPE_LABEL[st.type] || st.type;
     el.stepMsg.textContent = st.msg;
     el.cmp.textContent = st.stats.cmp;
@@ -318,7 +318,11 @@
     el.wr.textContent = st.stats.wr;
     el.pseudo.querySelectorAll("div").forEach((d) => d.classList.toggle("hl", Number(d.dataset.line) === st.line));
     const hl = el.pseudo.querySelector(".hl");
-    if (hl && playing) hl.scrollIntoView({ block: "nearest" });
+    // Scorre solo dentro il riquadro dello pseudocodice (se ha la barra di
+    // scorrimento), mai la pagina: su mobile il riquadro sta sotto le barre.
+    if (hl && el.pseudo.scrollHeight > el.pseudo.clientHeight) {
+      el.pseudo.scrollTop = hl.offsetTop - el.pseudo.clientHeight / 2;
+    }
     el.timeline.value = idx;
     el.stepLabel.textContent = `${idx} / ${res.states.length - 1}`;
   }

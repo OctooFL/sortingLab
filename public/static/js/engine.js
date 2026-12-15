@@ -305,68 +305,76 @@
   }
 
   /* ----------------------------------------------------------------------
-     5. Quick Sort, pivot centrale + partizione di Lomuto  (c_sources/quick_sort.c)
+     5. Quick Sort, pivot = A[(l+r)/2] e partizione a due indici i, j
+        (c_sources/quick_sort.c)
      ---------------------------------------------------------------------- */
   function quick(R) {
     const a = R.a, n = R.n;
 
-    function partition(lo, hi) {
-      const mid = lo + ((hi - lo) >> 1);
-      R.range = [lo, hi];
-      R.phase = `partition A[${lo}..${hi}]`;
-      R.ptr = { mid };
-      R.info("pivot", 6, `Pivot = elemento centrale ${fmt(mid, a[mid])} (mid = ${mid}).`, { i: mid }, { cmp: [mid] });
-      if (mid !== hi) {
-        R.swap(mid, hi, 6, `Sposta il pivot in fondo: scambia A[${mid}] e A[${hi}].`);
-      }
-      const pivot = a[hi];
-      R.pivot = hi;
-      let i = lo - 1;
-      for (let j = lo; j < hi; j++) {
-        R.ptr = { i, j };
-        R.compare(j, hi, 9, `Confronta ${fmt(j, a[j])} con pivot=${pivot}.`);
-        if (a[j] < pivot) {
-          i++;
+    function rec(l, r) {
+      R.range = [l, r];
+      R.ptr = {};
+      R.key = null;
+      R.pivot = null;
+      R.phase = `quickSort(${l}, ${r})`;
+      R.info("call", 0, `quickSort(${l}, ${r}): segmento di ${r - l + 1} elementi.`, { lo: l, hi: r });
+
+      const m = Math.floor((l + r) / 2);
+      const pivot = a[m];
+      R.pivot = m;                                   // indice in cui si trova il valore pivot
+      R.key = { value: pivot, label: "pivot" };
+      R.ptr = { m };
+      R.info("pivot", 1, `pivot ← A[(${l}+${r})/2] = A[${m}] = ${pivot}.`, { i: m }, { cmp: [m] });
+
+      let i = l, j = r;
+      R.ptr = { i, j };
+      R.info("pass", 2, `i ← ${l}, j ← ${r}.`);
+      while (i <= j) {
+        for (;;) {
           R.ptr = { i, j };
+          R.compareValue(i, pivot, 4, `Confronta A[${i}]=${a[i]} con pivot=${pivot}` +
+            (a[i] < pivot ? `: è minore, i avanza.` : `: è ≥ pivot, i si ferma.`), { label: "pivot" });
+          if (!(a[i] < pivot)) break;
+          i++;
+        }
+        for (;;) {
+          R.ptr = { i, j };
+          R.compareValue(j, pivot, 5, `Confronta A[${j}]=${a[j]} con pivot=${pivot}` +
+            (a[j] > pivot ? `: è maggiore, j arretra.` : `: è ≤ pivot, j si ferma.`), { label: "pivot" });
+          if (!(a[j] > pivot)) break;
+          j--;
+        }
+        if (i <= j) {
           if (i !== j) {
-            R.swap(i, j, 10, `${a[j]} < ${pivot}: i ← ${i}, scambia A[${i}] e A[${j}].`);
+            R.swap(i, j, 7, `i ≤ j: scambia A[${i}]=${a[i]} e A[${j}]=${a[j]}.`);
+            if (R.pivot === i) R.pivot = j; else if (R.pivot === j) R.pivot = i;
           } else {
-            R.info("pass", 10, `${a[j]} < ${pivot}: i ← ${i} (già nella zona dei minori, nessuno scambio).`);
+            R.info("pass", 7, `i = j = ${i}: lo scambio di A[${i}] con se stesso non ha effetto.`);
           }
+          i++;
+          j--;
+          R.ptr = { i, j };
+          R.info("pass", 8, `i ← ${i}, j ← ${j}.`);
         }
       }
-      R.ptr = { "i+1": i + 1 };
-      if (i + 1 !== hi) {
-        R.swap(i + 1, hi, 11, `Colloca il pivot: scambia A[${i + 1}] e A[${hi}].`);
-      } else {
-        R.info("pass", 11, `Il pivot è già in A[${hi}], la sua posizione definitiva.`);
-      }
-      R.pivot = i + 1;
-      R.markSorted([i + 1]);
-      R.info("partitioned", 12,
-        `Pivot ${a[i + 1]} definitivo in A[${i + 1}]: a sinistra elementi < ${a[i + 1]}, a destra ≥ ${a[i + 1]}.`,
-        { p: i + 1, lo, hi });
+
+      // Elementi gia' nella posizione definitiva: quelli tra j e i (uguali al
+      // pivot) e le parti di un solo elemento, che non vengono ricorse.
+      for (let k = Math.max(j + 1, l); k <= Math.min(i - 1, r); k++) R.sorted[k] = true;
+      if (j === l) R.sorted[l] = true;
+      if (i === r) R.sorted[r] = true;
       R.pivot = null;
-      return i + 1;
+      R.key = null;
+      R.ptr = { j, i };
+      const left = j >= l ? `A[${l}..${j}] ≤ ${pivot}` : `parte sinistra vuota`;
+      const right = i <= r ? `A[${i}..${r}] ≥ ${pivot}` : `parte destra vuota`;
+      R.info("partitioned", 9, `i e j si sono incrociati (i=${i}, j=${j}): ${left}, ${right}.`, { lo: l, hi: r, i, j, pivot });
+
+      if (l < j) rec(l, j);
+      if (i < r) rec(i, r);
     }
 
-    function rec(lo, hi) {
-      if (lo < hi) {
-        R.range = [lo, hi];
-        R.ptr = {};
-        R.info("call", 0, `quickSort(${lo}, ${hi}): segmento di ${hi - lo + 1} elementi.`, { lo, hi });
-        const p = partition(lo, hi);
-        rec(lo, p - 1);
-        rec(p + 1, hi);
-      } else if (lo === hi) {
-        R.markSorted([lo]);
-        R.range = [lo, hi];
-        R.ptr = {};
-        R.info("sorted", 1, `quickSort(${lo}, ${hi}): un solo elemento, già in posizione.`);
-      }
-    }
-
-    rec(0, n - 1);
+    if (n > 1) rec(0, n - 1);
     R.finish(0);
   }
 
